@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
 
 import type { ServiceAgreementData } from "@/app/types/service-agreement";
@@ -115,19 +116,41 @@ export default function FormField({
 }: FormFieldProps) {
   const hasError = Boolean(error);
 
-  const today = type === "date" ? getTodayDateString() : undefined;
+  const [today, setToday] = useState(() =>
+    type === "date" ? getTodayDateString() : undefined,
+  );
+
+  useEffect(() => {
+    if (type !== "date") {
+      return;
+    }
+
+    const refreshToday = () => setToday(getTodayDateString());
+    refreshToday();
+
+    const intervalId = window.setInterval(refreshToday, 60_000);
+
+    window.addEventListener("focus", refreshToday);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshToday);
+    };
+  }, [type]);
+
+  const currentDate = type === "date" ? today : undefined;
   const dateMin =
     type === "date" && field === "customerDateOfBirth"
-      ? getDateYearsAgo(today ?? "", 150)
+      ? getDateYearsAgo(currentDate ?? "", 150)
       : min;
   const dateMax =
     max ??
     (type === "date"
       ? field === "customerDateOfBirth"
-        ? getDateYearsAgo(today ?? "", 18)
+        ? getDateYearsAgo(currentDate ?? "", 18)
         : field === "validityDate"
           ? undefined
-          : today
+          : currentDate
       : undefined);
   const visibleHint =
     hint ??
