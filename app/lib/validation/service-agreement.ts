@@ -1,7 +1,5 @@
 import type { ServiceAgreementData } from "@/app/types/service-agreement";
 import {
-  calculateAge,
-  getDateOneYearAfter,
   getDateYearsAgo,
   getTodayDateString,
   isValidIsoDate,
@@ -141,12 +139,6 @@ export function validateServiceAgreement(
         "customerDateOfBirth",
         "Customer must be between 18 and 150 years old.",
       );
-    } else if (
-      data.customerAge.trim() &&
-      Number.isInteger(Number(data.customerAge)) &&
-      Number(data.customerAge) !== calculateAge(data.customerDateOfBirth, today)
-    ) {
-      addError("customerAge", "Customer Age must match the Date of Birth.");
     }
   }
 
@@ -190,12 +182,12 @@ export function validateServiceAgreement(
   // PAYER DETAILS
   // =========================
 
-  if (data.payerName.trim() !== data.customerName.trim()) {
-    addError("payerName", "Payer Name must match the Customer Name.");
+  if (!data.payerName.trim()) {
+    addError("payerName", "Payer Name is required.");
   }
 
-  if (data.relationship.trim() !== "Self") {
-    addError("relationship", "Relationship must be Self.");
+  if (!data.relationship.trim()) {
+    addError("relationship", "Relationship is required.");
   }
 
   // =========================
@@ -226,20 +218,6 @@ export function validateServiceAgreement(
     addError("validityDate", "Validity Date is required.");
   } else if (!isValidDate(data.validityDate)) {
     addError("validityDate", "Validity Date is invalid.");
-  }
-
-  if (
-    data.issueDate &&
-    data.validityDate &&
-    isValidDate(data.issueDate) &&
-    isValidDate(data.validityDate)
-  ) {
-    if (data.validityDate !== getDateOneYearAfter(data.issueDate)) {
-      addError(
-        "validityDate",
-        "Validity Date must be exactly one year after Issue Date.",
-      );
-    }
   }
 
   if (!isValidAmount(data.feesWithoutTax)) {
@@ -338,8 +316,8 @@ export function validateServiceAgreement(
     addError("paymentMode", "Transaction 1 payment mode is required.");
   }
 
-  if (data.payee.trim() !== data.customerName.trim()) {
-    addError("payee", "Payee must match the Customer Name.");
+  if (!data.payee.trim()) {
+    addError("payee", "Payee is required.");
   }
 
   // =========================
@@ -394,8 +372,8 @@ export function validateServiceAgreement(
   // DOCUMENT DELIVERY
   // =========================
 
-  if (data.documentSent !== "Yes") {
-    addError("documentSent", "Documents Sent to Customer must be Yes.");
+  if (!["Yes", "No"].includes(data.documentSent)) {
+    addError("documentSent", "Choose Yes or No for documents sent to the customer.");
   }
 
   if (!["Email", "WhatsApp"].includes(data.typeOfSendingPlatform)) {
@@ -491,23 +469,6 @@ export function validateServiceAgreement(
   }
 
   const today = getTodayDateString();
-
-  const invoiceDateLinkedFields = [
-    { field: "effectiveDate", label: "Effective Date" },
-    { field: "executionDate", label: "Execution / Signing Date" },
-    { field: "currentDate", label: "Current / Document Date" },
-  ] as const;
-
-  if (data.customerDate.trim()) {
-    for (const linkedField of invoiceDateLinkedFields) {
-      if (data[linkedField.field] !== data.customerDate) {
-        addError(
-          linkedField.field,
-          `${linkedField.label} must match the Invoice Date.`,
-        );
-      }
-    }
-  }
 
   for (const [index, transaction] of additionalTransactions
     .slice(0, 2)

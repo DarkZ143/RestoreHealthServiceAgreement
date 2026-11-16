@@ -242,8 +242,7 @@ export default function PaymentForm({
         value={data.payee}
         error={errors.payee}
         onChange={onChange}
-        disabled
-        hint="Automatically set to the customer name."
+        hint="Defaults to the customer name; change it if needed."
         wrapperClassName="md:col-span-2"
       />
     </div>

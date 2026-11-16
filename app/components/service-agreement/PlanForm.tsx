@@ -67,8 +67,7 @@ export default function PlanForm({
         onChange={onChange}
         type="date"
         min={data.issueDate || undefined}
-        disabled
-        hint="Automatically set to one year after the Issue Date."
+        hint="Defaults to one year after the Issue Date; change it if needed."
       />
 
       <FormField

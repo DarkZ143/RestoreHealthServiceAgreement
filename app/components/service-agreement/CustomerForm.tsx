@@ -33,7 +33,6 @@ export default function CustomerForm({
 }: CustomerFormProps) {
   const [searchText, setSearchText] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const locked = (clientValue: string) => Boolean(selectedClient && clientValue);
   const normalizedSearch = searchText.trim().toLocaleLowerCase();
   const matchingClients = clients.filter((client) =>
     `${client.name} ${client.phone}`
@@ -86,8 +85,7 @@ export default function CustomerForm({
             setSearchText(event.target.value);
             setIsSearchOpen(true);
           }}
-          disabled={clientsLoadState !== "ready" || clients.length === 0}
-          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-600 focus:ring-4 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-600 focus:ring-4 focus:ring-emerald-100"
         />
 
         {selectedClient ? (
@@ -154,7 +152,7 @@ export default function CustomerForm({
             : clientsLoadState === "unavailable"
               ? clientLoadMessage || "Connect Firestore to load client records."
               : selectedClient
-                ? clientLoadMessage || "Customer details, UTR, and premium amounts are filled from Firestore where available. Customer identity fields are locked when present."
+                ? clientLoadMessage || "Customer details, UTR, and premium amounts are filled from Firestore where available. You can edit any field."
                 : clients.length === 0
                   ? "No clients were found."
                   : "All client records are available. Search by name or mobile number."}
@@ -177,7 +175,6 @@ export default function CustomerForm({
           value={data.customerName}
           error={errors.customerName}
           onChange={onChange}
-          disabled={locked(selectedClient?.name ?? "")}
           placeholder="Enter customer name"
         />
 
@@ -187,7 +184,6 @@ export default function CustomerForm({
           value={data.customerAge}
           error={errors.customerAge}
           onChange={onChange}
-          disabled={locked(selectedClient?.age ?? "")}
           type="number"
           min="18"
           max="150"
@@ -201,7 +197,6 @@ export default function CustomerForm({
           value={data.customerDateOfBirth}
           error={errors.customerDateOfBirth}
           onChange={onChange}
-          disabled={locked(selectedClient?.dateOfBirth ?? "")}
           type="date"
         />
 
@@ -223,7 +218,6 @@ export default function CustomerForm({
           value={data.customerPhone}
           error={errors.customerPhone}
           onChange={onChange}
-          disabled={locked(selectedClient?.phone ?? "")}
           type="tel"
           inputMode="numeric"
           maxLength={10}
@@ -237,12 +231,11 @@ export default function CustomerForm({
           value={data.customerMail}
           error={errors.customerMail}
           onChange={onChange}
-          disabled={locked(selectedClient?.email ?? "")}
           type="email"
           placeholder="customer@example.com"
           hint={
             selectedClient?.email
-              ? "Loaded from the selected Firestore client and locked."
+              ? "Loaded from the selected Firestore client; you can edit it."
               : undefined
           }
         />
@@ -272,7 +265,6 @@ export default function CustomerForm({
           value={data.fullAddressCustomer}
           error={errors.fullAddressCustomer}
           onChange={onChange}
-          disabled={locked(selectedClient?.address ?? "")}
           control="textarea"
           rows={3}
           placeholder="Enter complete residential address"
@@ -285,8 +277,7 @@ export default function CustomerForm({
           value={data.payerName}
           error={errors.payerName}
           onChange={onChange}
-          disabled
-          hint="Automatically set to the customer name."
+          hint="Defaults to the customer name; change it if needed."
         />
 
         <FormField
@@ -295,8 +286,7 @@ export default function CustomerForm({
           value={data.relationship}
           error={errors.relationship}
           onChange={onChange}
-          disabled
-          hint="Fixed as Self."
+          hint="Defaults to Self; change it if needed."
         />
       </div>
     </div>

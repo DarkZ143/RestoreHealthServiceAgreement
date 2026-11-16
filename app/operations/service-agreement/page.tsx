@@ -299,7 +299,12 @@ export default function ServiceAgreementPage() {
             ...fieldOrUpdatedData,
           };
     const issueDateChanged = changedFields.includes("issueDate");
-    const nextData = issueDateChanged
+    const shouldRefreshValidityDate =
+      issueDateChanged &&
+      (!data.validityDate ||
+        data.validityDate === getDateOneYearAfter(data.issueDate) ||
+        !mergedData.validityDate);
+    const nextData = shouldRefreshValidityDate
       ? {
           ...mergedData,
           validityDate: getDateOneYearAfter(mergedData.issueDate),
@@ -307,6 +312,12 @@ export default function ServiceAgreementPage() {
       : mergedData;
 
     const invoiceDateChanged = changedFields.includes("customerDate");
+    const customerNameChanged = changedFields.includes("customerName");
+    const paymentAmountsChanged =
+      changedFields.includes("feesWithoutTax") || changedFields.includes("tax");
+    const totalPayableWasDefault =
+      !data.totalPayable ||
+      data.totalPayable === calculateTotal(data.feesWithoutTax, data.tax);
     const synchronizedDateFields: (keyof ServiceAgreementData)[] = [
       "sentDate",
       "effectiveDate",
@@ -315,7 +326,7 @@ export default function ServiceAgreementPage() {
     ];
     const fieldsToClear: (keyof ServiceAgreementData)[] = [...changedFields];
 
-    if (issueDateChanged) {
+    if (shouldRefreshValidityDate) {
       fieldsToClear.push("validityDate");
     }
 
@@ -323,29 +334,57 @@ export default function ServiceAgreementPage() {
       fieldsToClear.push(...synchronizedDateFields);
     }
 
-    if (changedFields.includes("customerName")) {
+    if (customerNameChanged) {
       fieldsToClear.push("payerName", "relationship", "payee");
     }
 
     const invoiceDate = nextData.customerDate;
-    const suppliedTotalPayable =
-      typeof fieldOrUpdatedData !== "string" &&
-      Object.prototype.hasOwnProperty.call(fieldOrUpdatedData, "totalPayable");
+    const customerNameDefault = (currentValue: string, nextValue: string) =>
+      !currentValue || currentValue === data.customerName || !nextValue;
+    const dateDefault = (currentValue: string) =>
+      !currentValue || currentValue === data.customerDate;
 
     setData({
       ...nextData,
-      payerName: nextData.customerName,
-      relationship: "Self",
-      payee: nextData.customerName,
+      payerName:
+        customerNameChanged &&
+        customerNameDefault(data.payerName, nextData.payerName)
+          ? nextData.customerName
+          : nextData.payerName,
+      relationship:
+        customerNameChanged &&
+        (!data.relationship || data.relationship === "Self" || !nextData.relationship)
+          ? "Self"
+          : nextData.relationship,
+      payee:
+        customerNameChanged &&
+        customerNameDefault(data.payee, nextData.payee)
+          ? nextData.customerName
+          : nextData.payee,
       // Sent Date follows the Invoice Date only as a default;
       // the operator may pick a different day afterwards.
-      sentDate: invoiceDateChanged ? invoiceDate : nextData.sentDate,
-      effectiveDate: invoiceDate,
-      executionDate: invoiceDate,
-      currentDate: invoiceDate,
-      totalPayable: suppliedTotalPayable
-        ? nextData.totalPayable
-        : calculateTotal(nextData.feesWithoutTax, nextData.tax),
+      sentDate:
+        invoiceDateChanged && dateDefault(data.sentDate)
+          ? invoiceDate
+          : nextData.sentDate,
+      effectiveDate:
+        invoiceDateChanged && dateDefault(data.effectiveDate)
+          ? invoiceDate
+          : nextData.effectiveDate,
+      executionDate:
+        invoiceDateChanged && dateDefault(data.executionDate)
+          ? invoiceDate
+          : nextData.executionDate,
+      currentDate:
+        invoiceDateChanged && dateDefault(data.currentDate)
+          ? invoiceDate
+          : nextData.currentDate,
+      totalPayable:
+        changedFields.includes("totalPayable")
+          ? nextData.totalPayable
+          : paymentAmountsChanged && totalPayableWasDefault
+            ? calculateTotal(nextData.feesWithoutTax, nextData.tax)
+            : nextData.totalPayable,
     });
 
     /*
@@ -861,7 +900,6 @@ export default function ServiceAgreementPage() {
                 data={data}
                 onChange={handleDataChange}
                 errors={fieldErrors}
-                lockedFields={{ agentName: Boolean(selectedClient?.agentName) }}
               />
             </section>
 

@@ -9,6 +9,11 @@ const SENDING_PLATFORMS = [
   { value: "WhatsApp", label: "WhatsApp" },
 ];
 
+const YES_NO_OPTIONS = [
+  { value: "Yes", label: "Yes" },
+  { value: "No", label: "No" },
+];
+
 const LANGUAGE_OPTIONS = [
   { value: "", label: "Select language" },
   { value: "English", label: "English" },
@@ -20,7 +25,6 @@ export default function VerificationForm({
   data,
   onChange,
   errors,
-  lockedFields,
 }: FieldSectionProps) {
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -51,13 +55,8 @@ export default function VerificationForm({
         value={data.agentName}
         error={errors.agentName}
         onChange={onChange}
-        disabled={lockedFields?.agentName}
-        placeholder="Enter agent name if missing in Firestore"
-        hint={
-          lockedFields?.agentName
-            ? "Loaded from the selected Firestore client."
-            : "Loaded automatically from the selected client when available."
-        }
+        placeholder="Enter agent name"
+        hint="Loaded automatically from the selected client when available; you can edit it."
       />
 
       <FormField
@@ -95,7 +94,6 @@ export default function VerificationForm({
         error={errors.acceptanceDate}
         onChange={onChange}
         type="date"
-        disabled={false}
         hint="Choose this date independently of the Welcome / Verification Call Date."
       />
 
@@ -114,7 +112,9 @@ export default function VerificationForm({
         value={data.documentSent}
         error={errors.documentSent}
         onChange={onChange}
-        disabled
+        control="select"
+        options={YES_NO_OPTIONS}
+        hint="Defaults to Yes; change it if needed."
       />
 
       <FormField
@@ -148,22 +148,20 @@ export default function VerificationForm({
 
       <FormField
         field="effectiveDate"
-        label="Effective Date (same as Invoice Date)"
+        label="Effective Date (defaults to Invoice Date)"
         value={data.effectiveDate}
         error={errors.effectiveDate}
         onChange={onChange}
         type="date"
-        disabled
       />
 
       <FormField
         field="executionDate"
-        label="Execution / Signing Date (same as Invoice Date)"
+        label="Execution / Signing Date (defaults to Invoice Date)"
         value={data.executionDate}
         error={errors.executionDate}
         onChange={onChange}
         type="date"
-        disabled
       />
 
       <FormField
@@ -178,12 +176,11 @@ export default function VerificationForm({
 
       <FormField
         field="currentDate"
-        label="Current / Document Date (same as Invoice Date)"
+        label="Current / Document Date (defaults to Invoice Date)"
         value={data.currentDate}
         error={errors.currentDate}
         onChange={onChange}
         type="date"
-        disabled
       />
     </div>
   );

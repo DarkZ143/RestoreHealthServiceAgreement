@@ -22,7 +22,6 @@ export interface FieldSectionProps {
    * is rendered in red together with its message.
    */
   errors: FieldErrors;
-  lockedFields?: Partial<Record<keyof ServiceAgreementData, boolean>>;
 }
 
 interface SelectOption {
@@ -62,7 +61,6 @@ interface FormFieldProps {
    * "+91 ", spaces or dashes from being entered.
    */
   digitsOnly?: boolean;
-  disabled?: boolean;
 
   /** Grid helpers such as "md:col-span-2". */
   wrapperClassName?: string;
@@ -110,7 +108,6 @@ export default function FormField({
   maxLength,
   inputMode,
   digitsOnly = false,
-  disabled = false,
   wrapperClassName = "",
   inputClassName,
 }: FormFieldProps) {
@@ -194,7 +191,6 @@ export default function FormField({
     onChange: handleChange,
     "aria-invalid": hasError,
     "aria-describedby": hasError ? errorId : undefined,
-    disabled,
   };
 
   return (
@@ -224,10 +220,7 @@ export default function FormField({
             {...sharedProps}
             rows={rows}
             placeholder={placeholder}
-            className={controlClassName(
-              hasError,
-              `resize-y ${padding} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500`,
-            )}
+            className={controlClassName(hasError, `resize-y ${padding}`)}
           />
         ) : null}
 
@@ -236,7 +229,7 @@ export default function FormField({
             {...sharedProps}
             className={controlClassName(
               hasError,
-              `${padding} ${hasError ? "" : "bg-white"} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500`,
+              `${padding} ${hasError ? "" : "bg-white"}`,
             )}
           >
             {(options ?? []).map((option) => (
@@ -258,10 +251,7 @@ export default function FormField({
             step={step}
             maxLength={maxLength}
             inputMode={inputMode}
-            className={controlClassName(
-              hasError,
-              `${padding} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500`,
-            )}
+            className={controlClassName(hasError, padding)}
           />
         ) : null}
       </div>
