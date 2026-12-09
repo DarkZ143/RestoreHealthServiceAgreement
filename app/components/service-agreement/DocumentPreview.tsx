@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import type { ServiceAgreementData } from "@/app/types/service-agreement";
+import { getPayerDetails } from "@/app/lib/format/payer-details";
 import { formatIndianAmount } from "@/app/lib/format/indian-amount";
 
 interface DocumentPreviewProps {
@@ -147,6 +148,8 @@ function PreviewSection({
 }
 
 function getReviewSections(data: ServiceAgreementData): ReviewSection[] {
+  const payer = getPayerDetails(data);
+
   return [
     {
       number: "01",
@@ -211,14 +214,54 @@ function getReviewSections(data: ServiceAgreementData): ReviewSection[] {
       title: "Payer Details",
       fields: [
         {
+          key: "payerType",
+          label: "Who Paid",
+          value:
+            data.payerType === "customer" ? "Customer" : "Another person",
+        },
+        {
           key: "payerName",
           label: "Payer Name",
-          value: data.payerName,
+          value: payer.name,
+        },
+        {
+          key: "payerAadhaarNumber",
+          label: "Payer Aadhaar Number",
+          value: payer.aadhaarNumber || "Not available",
+        },
+        {
+          key: "payerPANNumber",
+          label: "Payer PAN Number",
+          value:
+            payer.panNumber ||
+            (data.payerType === "customer"
+              ? "Not collected for customer payer"
+              : ""),
+        },
+        {
+          key: "payerAmount",
+          label: "Amount Paid by Payer",
+          value: formatIndianAmount(payer.amount),
+        },
+        {
+          key: "payerAddress",
+          label: "Payer Address",
+          value: payer.address,
+        },
+        {
+          key: "payerEmail",
+          label: "Payer Email Address",
+          value: payer.email,
+        },
+        {
+          key: "payerPhoneNumber",
+          label: "Payer Phone Number",
+          value: payer.phoneNumber,
         },
         {
           key: "relationship",
-          label: "Relationship",
-          value: data.relationship,
+          label: "Relationship to Customer",
+          value: payer.relationship,
         },
       ],
     },

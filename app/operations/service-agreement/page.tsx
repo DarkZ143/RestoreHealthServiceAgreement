@@ -35,8 +35,15 @@ const initialData: ServiceAgreementData = {
   customerPlace: "",
   customerDate: "",
 
+  payerType: "customer",
   payerName: "",
-  relationship: "Self",
+  payerAadhaarNumber: "",
+  payerPANNumber: "",
+  payerAmount: "",
+  payerAddress: "",
+  payerEmail: "",
+  payerPhoneNumber: "",
+  relationship: "",
 
   planName: "",
   planNameOther: "",
@@ -335,7 +342,20 @@ export default function ServiceAgreementPage() {
     }
 
     if (customerNameChanged) {
-      fieldsToClear.push("payerName", "relationship", "payee");
+      fieldsToClear.push("payee");
+    }
+
+    if (changedFields.includes("payerType")) {
+      fieldsToClear.push(
+        "payerName",
+        "payerAadhaarNumber",
+        "payerPANNumber",
+        "payerAmount",
+        "payerAddress",
+        "payerEmail",
+        "payerPhoneNumber",
+        "relationship",
+      );
     }
 
     const invoiceDate = nextData.customerDate;
@@ -346,16 +366,6 @@ export default function ServiceAgreementPage() {
 
     setData({
       ...nextData,
-      payerName:
-        customerNameChanged &&
-        customerNameDefault(data.payerName, nextData.payerName)
-          ? nextData.customerName
-          : nextData.payerName,
-      relationship:
-        customerNameChanged &&
-        (!data.relationship || data.relationship === "Self" || !nextData.relationship)
-          ? "Self"
-          : nextData.relationship,
       payee:
         customerNameChanged &&
         customerNameDefault(data.payee, nextData.payee)

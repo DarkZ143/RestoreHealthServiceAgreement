@@ -26,7 +26,14 @@ export interface ServiceAgreementData {
   // PAYER DETAILS
   // =========================
 
+  payerType: "customer" | "another";
   payerName: string;
+  payerAadhaarNumber: string;
+  payerPANNumber: string;
+  payerAmount: string;
+  payerAddress: string;
+  payerEmail: string;
+  payerPhoneNumber: string;
   relationship: string;
 
   // =========================

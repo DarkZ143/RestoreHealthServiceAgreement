@@ -30,6 +30,8 @@ import {
   formatIndianAmount,
   maskAadhaar,
 } from "@/app/lib/format/indian-amount";
+import { getPayerDetails } from "@/app/lib/format/payer-details";
+import { setPayerDeclarationCheckboxes } from "@/app/lib/docx/payer-checkboxes";
 
 
 
@@ -181,11 +183,9 @@ function formatTime(value: string): string {
 
  *
 
- * - no payer name, a payer name matching the Customer, or a
+ * - Customer selection -> "the Customer"
 
- *   relationship recorded as self  -> "the Customer"
-
- * - any other payer                -> "a family member"
+ * - Another person selection -> "a family member"
 
  */
 
@@ -195,26 +195,8 @@ const EMPTY_BOX = String.fromCodePoint(0x2610);
 
 
 
-const SELF_RELATIONSHIPS = ["self", "same", "customer", "own", "myself"];
-
-
-
 function payerIsCustomer(data: ServiceAgreementData): boolean {
-
-  const payer = data.payerName.trim().toLowerCase();
-
-
-
-  if (!payer) return true;
-
-
-
-  if (payer === data.customerName.trim().toLowerCase()) return true;
-
-
-
-  return SELF_RELATIONSHIPS.includes(data.relationship.trim().toLowerCase());
-
+  return data.payerType === "customer";
 }
 
 
@@ -236,6 +218,8 @@ function buildTemplateData(
 ): Record<string, string> {
 
   const payerSelf = payerIsCustomer(data);
+
+  const payer = getPayerDetails(data);
 
 
 
@@ -277,13 +261,25 @@ function buildTemplateData(
 
 
 
-    Name: data.customerName,
+    Name: payer.name,
 
-    PayerName: data.customerName,
+    PayerName: payer.name,
+
+    PayerAadhaarNumber: payer.aadhaarNumber,
+
+    PayerPANNumber: payer.panNumber,
+
+    PayerAmount: formatIndianAmount(payer.amount),
+
+    PayerAddress: payer.address,
+
+    PayerEmail: payer.email,
+
+    PayerPhoneNumber: payer.phoneNumber,
 
 
 
-    Relationship: "Self",
+    Relationship: payer.relationship,
 
 
 
@@ -461,7 +457,7 @@ async function generateDocx(
 
     "templates",
 
-    "Service Agreement V10.docx",
+    "Service-Agreement-V11.docx",
 
   );
 
@@ -530,6 +526,8 @@ async function generateDocx(
    */
 
   const zip = new PizZip(templateBuffer);
+
+  setPayerDeclarationCheckboxes(zip, data.payerType === "customer");
 
 
 

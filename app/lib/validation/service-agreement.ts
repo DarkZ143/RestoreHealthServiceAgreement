@@ -182,12 +182,52 @@ export function validateServiceAgreement(
   // PAYER DETAILS
   // =========================
 
-  if (!data.payerName.trim()) {
-    addError("payerName", "Payer Name is required.");
+  if (!["customer", "another"].includes(data.payerType)) {
+    addError("payerType", "Choose whether the customer or another person paid.");
   }
 
-  if (!data.relationship.trim()) {
-    addError("relationship", "Relationship is required.");
+  if (data.payerType === "another") {
+    if (!data.payerName.trim()) {
+      addError("payerName", "Payer Name is required.");
+    }
+
+    if (!/^\d{12}$/.test(data.payerAadhaarNumber.trim())) {
+      addError(
+        "payerAadhaarNumber",
+        "Payer Aadhaar Number must contain exactly 12 digits.",
+      );
+    }
+
+    if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(data.payerPANNumber.trim().toUpperCase())) {
+      addError("payerPANNumber", "Enter a valid 10-character PAN number.");
+    }
+
+    if (!isValidAmount(data.payerAmount)) {
+      addError("payerAmount", "Amount Paid by Payer must be a valid amount.");
+    }
+
+    if (!data.payerAddress.trim()) {
+      addError("payerAddress", "Payer Address is required.");
+    }
+
+    if (!data.payerEmail.trim()) {
+      addError("payerEmail", "Payer Email Address is required.");
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.payerEmail.trim())) {
+      addError("payerEmail", "Payer Email Address is invalid.");
+    }
+
+    if (!data.payerPhoneNumber.trim()) {
+      addError("payerPhoneNumber", "Payer Phone Number is required.");
+    } else if (!/^[6-9]\d{9}$/.test(data.payerPhoneNumber.trim())) {
+      addError(
+        "payerPhoneNumber",
+        "Payer Phone Number must be a valid 10-digit Indian mobile number.",
+      );
+    }
+
+    if (!data.relationship.trim()) {
+      addError("relationship", "Relationship to Customer is required.");
+    }
   }
 
   // =========================

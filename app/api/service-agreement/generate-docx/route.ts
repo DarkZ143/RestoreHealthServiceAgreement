@@ -13,6 +13,8 @@ import {
   formatIndianAmount,
   maskAadhaar,
 } from "@/app/lib/format/indian-amount";
+import { getPayerDetails } from "@/app/lib/format/payer-details";
+import { setPayerDeclarationCheckboxes } from "@/app/lib/docx/payer-checkboxes";
 
 export const runtime = "nodejs";
 
@@ -66,27 +68,14 @@ function witnessField(value: string, blankRule: string): string {
  * The clause carries two boxes and exactly one of them is
  * ticked from the payer fields captured on the form:
  *
- * - no payer name, a payer name matching the Customer, or a
- *   relationship recorded as self  -> "the Customer"
- * - any other payer                -> "a family member"
+ * The explicit payer selection determines which box is ticked:
+ * Customer -> "the Customer"; Another person -> "a family member".
  */
 const TICKED_BOX = String.fromCodePoint(0x2611);
 const EMPTY_BOX = String.fromCodePoint(0x2610);
 
-const SELF_RELATIONSHIPS = ["self", "same", "customer", "own", "myself"];
-
 function payerIsCustomer(data: ServiceAgreementData): boolean {
-  const payer = data.payerName.trim().toLowerCase();
-
-  if (!payer) {
-    return true;
-  }
-
-  if (payer === data.customerName.trim().toLowerCase()) {
-    return true;
-  }
-
-  return SELF_RELATIONSHIPS.includes(data.relationship.trim().toLowerCase());
+  return data.payerType === "customer";
 }
 
 /**
@@ -100,6 +89,7 @@ function payerIsCustomer(data: ServiceAgreementData): boolean {
  */
 function buildTemplateData(data: ServiceAgreementData): Record<string, string> {
   const payerSelf = payerIsCustomer(data);
+  const payer = getPayerDetails(data);
 
   return {
     AgreementNumber: data.agreementNumber,
@@ -122,16 +112,15 @@ function buildTemplateData(data: ServiceAgreementData): Record<string, string> {
     CustomerPlace: data.customerPlace,
     CustomerDate: formatDate(data.customerDate),
 
-    /*
-     * The master template contains both {Name}
-     * and {PayerName}.
-     *
-     * Both intentionally use the Customer Name.
-     */
-    Name: data.customerName,
-    PayerName: data.customerName,
-
-    Relationship: "Self",
+    Name: payer.name,
+    PayerName: payer.name,
+    PayerAadhaarNumber: payer.aadhaarNumber,
+    PayerPANNumber: payer.panNumber,
+    PayerAmount: formatIndianAmount(payer.amount),
+    PayerAddress: payer.address,
+    PayerEmail: payer.email,
+    PayerPhoneNumber: payer.phoneNumber,
+    Relationship: payer.relationship,
 
     /*
      * Clause 17.4 - exactly one of the two boxes is ticked.
@@ -227,7 +216,7 @@ async function generateDocx(data: ServiceAgreementData): Promise<Buffer> {
   const templatePath = path.join(
     process.cwd(),
     "templates",
-    "Service Agreement V10.docx",
+    "Service-Agreement-V11.docx",
   );
 
   try {
@@ -239,6 +228,7 @@ async function generateDocx(data: ServiceAgreementData): Promise<Buffer> {
   const templateBuffer = await fs.readFile(templatePath);
 
   const zip = new PizZip(templateBuffer);
+  setPayerDeclarationCheckboxes(zip, data.payerType === "customer");
 
   const templateData = buildTemplateData(data);
 

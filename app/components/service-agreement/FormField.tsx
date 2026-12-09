@@ -51,6 +51,7 @@ interface FormFieldProps {
   step?: string;
   maxLength?: number;
   inputMode?: "numeric" | "text";
+  disabled?: boolean;
 
   /**
    * Strips everything that is not a digit and truncates to
@@ -107,6 +108,7 @@ export default function FormField({
   step,
   maxLength,
   inputMode,
+  disabled = false,
   digitsOnly = false,
   wrapperClassName = "",
   inputClassName,
@@ -189,6 +191,7 @@ export default function FormField({
     id: field,
     value,
     onChange: handleChange,
+    disabled,
     "aria-invalid": hasError,
     "aria-describedby": hasError ? errorId : undefined,
   };
@@ -220,7 +223,10 @@ export default function FormField({
             {...sharedProps}
             rows={rows}
             placeholder={placeholder}
-            className={controlClassName(hasError, `resize-y ${padding}`)}
+            className={controlClassName(
+              hasError,
+              `resize-y ${padding} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500`,
+            )}
           />
         ) : null}
 
@@ -229,7 +235,7 @@ export default function FormField({
             {...sharedProps}
             className={controlClassName(
               hasError,
-              `${padding} ${hasError ? "" : "bg-white"}`,
+              `${padding} ${hasError ? "" : "bg-white"} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500`,
             )}
           >
             {(options ?? []).map((option) => (
@@ -251,7 +257,10 @@ export default function FormField({
             step={step}
             maxLength={maxLength}
             inputMode={inputMode}
-            className={controlClassName(hasError, padding)}
+            className={controlClassName(
+              hasError,
+              `${padding} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500`,
+            )}
           />
         ) : null}
       </div>
