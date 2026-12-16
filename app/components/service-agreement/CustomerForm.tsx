@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import FormField from "@/app/components/service-agreement/FormField";
 import type { FieldErrors } from "@/app/components/service-agreement/FormField";
@@ -17,9 +17,11 @@ interface CustomerFormProps {
   errors: FieldErrors;
   clients: AgreementClient[];
   selectedClient: AgreementClient | null;
+  selectedRecordType: "client" | "payer" | null;
   clientsLoadState: AgreementClientLoadState;
   clientLoadMessage: string;
   onSelectClient: (clientId: string) => void;
+  onSelectPayer: (clientId: string) => void;
 }
 
 export default function CustomerForm({
@@ -28,24 +30,38 @@ export default function CustomerForm({
   errors,
   clients,
   selectedClient,
+  selectedRecordType,
   clientsLoadState,
   clientLoadMessage,
   onSelectClient,
+  onSelectPayer,
 }: CustomerFormProps) {
   const [searchText, setSearchText] = useState("");
+  const [payerSearchText, setPayerSearchText] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isPayerSearchOpen, setIsPayerSearchOpen] = useState(false);
   const normalizedSearch = searchText.trim().toLocaleLowerCase();
+  const normalizedPayerSearch = payerSearchText.trim().toLocaleLowerCase();
   const matchingClients = clients.filter((client) =>
     `${client.name} ${client.phone}`
       .toLocaleLowerCase()
       .includes(normalizedSearch),
   );
+  const payerRecords = clients.filter((client) => client.payerSearchName);
+  const matchingPayers = payerRecords.filter((client) =>
+    `${client.payerSearchName} ${client.payerSearchPhone} ${client.payerSearchEmail}`
+      .toLocaleLowerCase()
+      .includes(normalizedPayerSearch),
+  );
   const payerIsCustomer = data.payerType === "customer";
   const payer = getPayerDetails(data);
-
-  useEffect(() => {
-    setSearchText(selectedClient?.name ?? "");
-  }, [selectedClient]);
+  const payerTypeOptions =
+    data.agreementTemplateVersion === "V12"
+      ? [{ value: "customer", label: "Payer is the Customer" }]
+      : [
+          { value: "customer", label: "Customer is the payer" },
+          { value: "another", label: "Another person is the payer" },
+        ];
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
@@ -96,6 +112,7 @@ export default function CustomerForm({
             type="button"
             onClick={() => {
               setSearchText("");
+              setPayerSearchText("");
               setIsSearchOpen(true);
               onSelectClient("");
             }}
@@ -121,6 +138,7 @@ export default function CustomerForm({
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => {
                     setSearchText(client.name);
+                    setPayerSearchText("");
                     setIsSearchOpen(false);
                     onSelectClient(client.id);
                   }}
@@ -155,11 +173,106 @@ export default function CustomerForm({
             : clientsLoadState === "unavailable"
               ? clientLoadMessage || "Connect Firestore to load client records."
               : selectedClient
-                ? clientLoadMessage || "Customer details, UTR, and premium amounts are filled from Firestore where available. You can edit any field."
+                ? clientLoadMessage ||
+                  (selectedRecordType === "payer"
+                    ? "The payer is the Customer and the linked client is the Beneficiary. Payer age, date of birth, address, Aadhaar, and PAN are not copied from the linked client. Enter or verify them from the payer's own details."
+                    : "Customer details, UTR, and premium amounts are filled from Firestore where available. You can edit any field.")
                 : clients.length === 0
                   ? "No clients were found."
                   : "All client records are available. Search by name or mobile number."}
         </p>
+
+        <div className="mt-5 border-t border-emerald-100 pt-5">
+          <div className="mb-3 flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Search payer</h3>
+              <p className="mt-1 text-xs leading-5 text-slate-600">
+                Select a payer to use V12. The linked client record is shown as the beneficiary.
+              </p>
+            </div>
+            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-800 ring-1 ring-emerald-100">
+              {clientsLoadState === "ready" ? payerRecords.length : "—"}
+            </span>
+          </div>
+
+          <label
+            htmlFor="payer-search"
+            className="mb-2 block text-[13px] font-semibold text-slate-700"
+          >
+            Payer name
+          </label>
+          <input
+            id="payer-search"
+            type="search"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={isPayerSearchOpen && matchingPayers.length > 0}
+            aria-controls="payer-search-results"
+            autoComplete="off"
+            placeholder={
+              clientsLoadState === "loading"
+                ? "Loading payers..."
+                : "Type a payer name, mobile number, or email"
+            }
+            value={payerSearchText}
+            onFocus={() => setIsPayerSearchOpen(true)}
+            onBlur={() => window.setTimeout(() => setIsPayerSearchOpen(false), 120)}
+            onChange={(event) => {
+              setPayerSearchText(event.target.value);
+              setIsPayerSearchOpen(true);
+            }}
+            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-900 shadow-sm outline-none transition focus:border-emerald-600 focus:ring-4 focus:ring-emerald-100"
+          />
+
+          {isPayerSearchOpen && clientsLoadState === "ready" ? (
+            <div
+              id="payer-search-results"
+              role="listbox"
+              className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+            >
+              {matchingPayers.length ? (
+                matchingPayers.map((client) => (
+                  <button
+                    key={client.id}
+                    type="button"
+                    role="option"
+                    aria-selected={
+                      selectedRecordType === "payer" &&
+                      selectedClient?.id === client.id
+                    }
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      setPayerSearchText(client.payerSearchName);
+                      setSearchText("");
+                      setIsPayerSearchOpen(false);
+                      onSelectPayer(client.id);
+                    }}
+                    className="flex w-full flex-col gap-1 rounded-lg px-3 py-2.5 text-left transition hover:bg-emerald-50 focus:bg-emerald-50 focus:outline-none"
+                  >
+                    <span className="flex w-full items-center justify-between gap-3">
+                      <span className="min-w-0 truncate text-sm font-medium text-slate-900">
+                        {client.payerSearchName}
+                      </span>
+                      <span className="shrink-0 text-xs text-slate-500">
+                        {client.payerSearchPhone || "No mobile number"}
+                      </span>
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      Beneficiary: {client.name}
+                      {client.beneficiaryRelationship
+                        ? " · " + client.beneficiaryRelationship
+                        : ""}
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="px-3 py-3 text-sm text-slate-500">
+                  No matching payers.
+                </p>
+              )}
+            </div>
+          ) : null}
+        </div>
       </aside>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -174,7 +287,11 @@ export default function CustomerForm({
 
         <FormField
           field="customerName"
-          label="Customer Name"
+          label={
+            data.agreementTemplateVersion === "V12"
+              ? "Customer Name (Payer)"
+              : "Customer Name"
+          }
           value={data.customerName}
           error={errors.customerName}
           onChange={onChange}
@@ -274,20 +391,114 @@ export default function CustomerForm({
           wrapperClassName="md:col-span-2"
         />
 
+        {data.agreementTemplateVersion === "V12" ? (
+          <section className="md:col-span-2 rounded-2xl border border-sky-200 bg-sky-50/60 p-5">
+            <div className="mb-5">
+              <h3 className="text-sm font-bold text-slate-900">
+                Beneficiary details
+              </h3>
+              <p className="mt-1 text-xs leading-5 text-slate-600">
+                The payer is the Customer in V12. These details identify the person receiving the service.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              <FormField
+                field="beneficiaryName"
+                label="Beneficiary Name"
+                value={data.beneficiaryName}
+                error={errors.beneficiaryName}
+                onChange={onChange}
+                placeholder="Enter beneficiary name"
+              />
+              <FormField
+                field="beneficiaryRelationship"
+                label="Beneficiary Relationship to Customer"
+                value={data.beneficiaryRelationship}
+                error={errors.beneficiaryRelationship}
+                onChange={onChange}
+                placeholder="For example, Daughter"
+                hint="This is the beneficiary’s relationship to the payer/customer."
+              />
+              <FormField
+                field="beneficiaryAadharLastFour"
+                label="Beneficiary Aadhaar Last 4 Digits"
+                value={data.beneficiaryAadharLastFour}
+                error={errors.beneficiaryAadharLastFour}
+                onChange={onChange}
+                inputMode="numeric"
+                maxLength={4}
+                digitsOnly
+                placeholder="1234"
+                hint="Enter only the last four digits. The agreement will mask the earlier digits."
+              />
+              <FormField
+                field="beneficiaryAge"
+                label="Beneficiary Age"
+                value={data.beneficiaryAge}
+                error={errors.beneficiaryAge}
+                onChange={onChange}
+                type="number"
+                min="0"
+                max="150"
+                step="1"
+                placeholder="Enter beneficiary age"
+              />
+              <FormField
+                field="beneficiaryDateOfBirth"
+                label="Beneficiary Date of Birth"
+                value={data.beneficiaryDateOfBirth}
+                error={errors.beneficiaryDateOfBirth}
+                onChange={onChange}
+                type="date"
+              />
+              <FormField
+                field="beneficiaryPhone"
+                label="Beneficiary Mobile Number"
+                value={data.beneficiaryPhone}
+                error={errors.beneficiaryPhone}
+                onChange={onChange}
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                digitsOnly
+                placeholder="Enter 10-digit mobile number"
+              />
+              <FormField
+                field="beneficiaryEmail"
+                label="Beneficiary Email Address"
+                value={data.beneficiaryEmail}
+                error={errors.beneficiaryEmail}
+                onChange={onChange}
+                type="email"
+                placeholder="beneficiary@example.com"
+              />
+              <FormField
+                field="beneficiaryAddress"
+                label="Beneficiary Address"
+                value={data.beneficiaryAddress}
+                error={errors.beneficiaryAddress}
+                onChange={onChange}
+                control="textarea"
+                rows={3}
+                placeholder="Enter beneficiary address"
+                wrapperClassName="md:col-span-2"
+              />
+            </div>
+          </section>
+        ) : null}
+
         <section className="md:col-span-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-5">
           <div className="mb-5">
             <h3 className="text-sm font-bold text-slate-900">Payer details</h3>
             <p className="mt-1 text-xs leading-5 text-slate-600">
-              Choose who paid. Customer details are used automatically when the
-              customer is the payer.
+              {data.agreementTemplateVersion === "V12"
+                ? "The selected payer is the Customer. The service recipient is listed separately as the beneficiary."
+                : "Choose who paid. Customer details are used automatically when the customer is the payer."}
             </p>
           </div>
 
           <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {[
-              { value: "customer", label: "Customer is the payer" },
-              { value: "another", label: "Another person is the payer" },
-            ].map((option) => (
+            {payerTypeOptions.map((option) => (
               <label
                 key={option.value}
                 className={`flex cursor-pointer items-center gap-3 rounded-xl border bg-white px-4 py-3 text-sm font-semibold transition ${
@@ -317,29 +528,43 @@ export default function CustomerForm({
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <FormField
-              field="payerName"
+              field={payerIsCustomer ? "customerName" : "payerName"}
               label="Payer Name"
               value={payer.name}
-              error={errors.payerName}
+              error={payerIsCustomer ? errors.customerName : errors.payerName}
               onChange={onChange}
-              disabled={payerIsCustomer}
               placeholder="Enter payer name"
             />
 
             <FormField
-              field="payerAadhaarNumber"
-              label="Payer Aadhaar Number"
-              value={payer.aadhaarNumber}
-              error={errors.payerAadhaarNumber}
+              field={payerIsCustomer ? "customerAadharLastFour" : "payerAadhaarNumber"}
+              label={
+                payerIsCustomer
+                  ? "Payer Aadhaar Last 4 Digits"
+                  : "Payer Aadhaar Number"
+              }
+              value={
+                payerIsCustomer
+                  ? data.customerAadharLastFour
+                  : payer.aadhaarNumber
+              }
+              error={
+                payerIsCustomer
+                  ? errors.customerAadharLastFour
+                  : errors.payerAadhaarNumber
+              }
               onChange={onChange}
-              disabled={payerIsCustomer}
               inputMode="numeric"
-              maxLength={12}
+              maxLength={payerIsCustomer ? 4 : 12}
               digitsOnly
-              placeholder="Enter 12-digit Aadhaar number"
+              placeholder={
+                payerIsCustomer
+                  ? "Enter last 4 digits"
+                  : "Enter 12-digit Aadhaar number"
+              }
               hint={
                 payerIsCustomer
-                  ? "Only the customer's last four digits are available and remain masked."
+                  ? "Only the last four digits are needed. Earlier digits stay masked in the agreement."
                   : undefined
               }
             />
@@ -350,12 +575,11 @@ export default function CustomerForm({
               value={payer.panNumber}
               error={errors.payerPANNumber}
               onChange={onChange}
-              disabled={payerIsCustomer}
               maxLength={10}
               placeholder="ABCDE1234F"
               hint={
                 payerIsCustomer
-                  ? "PAN is not stored in the current customer details."
+                  ? "Enter or correct the payer's PAN if available."
                   : undefined
               }
             />
@@ -366,7 +590,6 @@ export default function CustomerForm({
               value={payer.amount}
               error={errors.payerAmount}
               onChange={onChange}
-              disabled={payerIsCustomer}
               type="number"
               min="0"
               step="0.01"
@@ -375,12 +598,11 @@ export default function CustomerForm({
             />
 
             <FormField
-              field="payerAddress"
+              field={payerIsCustomer ? "fullAddressCustomer" : "payerAddress"}
               label="Payer Address"
               value={payer.address}
-              error={errors.payerAddress}
+              error={payerIsCustomer ? errors.fullAddressCustomer : errors.payerAddress}
               onChange={onChange}
-              disabled={payerIsCustomer}
               control="textarea"
               rows={3}
               placeholder="Enter payer address"
@@ -388,23 +610,21 @@ export default function CustomerForm({
             />
 
             <FormField
-              field="payerEmail"
+              field={payerIsCustomer ? "customerMail" : "payerEmail"}
               label="Payer Email Address"
               value={payer.email}
-              error={errors.payerEmail}
+              error={payerIsCustomer ? errors.customerMail : errors.payerEmail}
               onChange={onChange}
-              disabled={payerIsCustomer}
               type="email"
               placeholder="payer@example.com"
             />
 
             <FormField
-              field="payerPhoneNumber"
+              field={payerIsCustomer ? "customerPhone" : "payerPhoneNumber"}
               label="Payer Phone Number"
               value={payer.phoneNumber}
-              error={errors.payerPhoneNumber}
+              error={payerIsCustomer ? errors.customerPhone : errors.payerPhoneNumber}
               onChange={onChange}
-              disabled={payerIsCustomer}
               type="tel"
               inputMode="numeric"
               maxLength={10}
@@ -412,16 +632,17 @@ export default function CustomerForm({
               placeholder="Enter 10-digit mobile number"
             />
 
-            <FormField
-              field="relationship"
-              label="Relationship to Customer"
-              value={payer.relationship}
-              error={errors.relationship}
-              onChange={onChange}
-              disabled={payerIsCustomer}
-              placeholder="e.g. Father, Mother, Spouse"
-              wrapperClassName="md:col-span-2"
-            />
+            {data.agreementTemplateVersion !== "V12" ? (
+              <FormField
+                field="relationship"
+                label="Relationship to Customer"
+                value={data.relationship || payer.relationship}
+                error={errors.relationship}
+                onChange={onChange}
+                placeholder="e.g. Father, Mother, Spouse"
+                wrapperClassName="md:col-span-2"
+              />
+            ) : null}
           </div>
         </section>
       </div>

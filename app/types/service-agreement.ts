@@ -22,6 +22,21 @@ export interface ServiceAgreementData {
   customerPlace: string;
   customerDate: string;
 
+  agreementTemplateVersion: "V11" | "V12";
+
+  // =========================
+  // BENEFICIARY DETAILS (V12)
+  // =========================
+
+  beneficiaryName: string;
+  beneficiaryAge: string;
+  beneficiaryDateOfBirth: string;
+  beneficiaryAddress: string;
+  beneficiaryPhone: string;
+  beneficiaryEmail: string;
+  beneficiaryRelationship: string;
+  beneficiaryAadharLastFour: string;
+
   // =========================
   // PAYER DETAILS
   // =========================

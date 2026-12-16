@@ -100,6 +100,10 @@ export function validateServiceAgreement(
   // AGREEMENT
   // =========================
 
+  if (!(["V11", "V12"] as string[]).includes(data.agreementTemplateVersion)) {
+    addError("agreementTemplateVersion", "Choose a valid service agreement template.");
+  }
+
   if (!data.agreementNumber.trim()) {
     addError("agreementNumber", "Agreement Number is required.");
   }
@@ -178,12 +182,87 @@ export function validateServiceAgreement(
     addError("customerDate", "Customer Date is invalid.");
   }
 
+  if (data.agreementTemplateVersion === "V12") {
+    if (!data.beneficiaryName.trim()) {
+      addError("beneficiaryName", "Beneficiary Name is required for V12.");
+    }
+
+    if (!data.beneficiaryDateOfBirth.trim()) {
+      addError(
+        "beneficiaryDateOfBirth",
+        "Beneficiary Date of Birth is required for V12.",
+      );
+    } else if (!isValidDate(data.beneficiaryDateOfBirth)) {
+      addError(
+        "beneficiaryDateOfBirth",
+        "Beneficiary Date of Birth is invalid.",
+      );
+    } else if (data.beneficiaryDateOfBirth > getTodayDateString()) {
+      addError(
+        "beneficiaryDateOfBirth",
+        "Beneficiary Date of Birth cannot be after today.",
+      );
+    }
+
+    if (!data.beneficiaryRelationship.trim()) {
+      addError(
+        "beneficiaryRelationship",
+        "Beneficiary Relationship to Customer is required for V12.",
+      );
+    }
+
+    if (!/^\d{4}$/.test(data.beneficiaryAadharLastFour.trim())) {
+      addError(
+        "beneficiaryAadharLastFour",
+        "Enter only the beneficiary’s last four Aadhaar digits for V12.",
+      );
+    }
+
+    if (data.beneficiaryAge.trim()) {
+      const beneficiaryAge = Number(data.beneficiaryAge);
+      if (
+        !Number.isInteger(beneficiaryAge) ||
+        beneficiaryAge < 0 ||
+        beneficiaryAge > 150
+      ) {
+        addError(
+          "beneficiaryAge",
+          "Beneficiary Age must be a whole number between 0 and 150.",
+        );
+      }
+    }
+
+    if (
+      data.beneficiaryPhone.trim() &&
+      !/^[6-9]\d{9}$/.test(data.beneficiaryPhone.trim())
+    ) {
+      addError(
+        "beneficiaryPhone",
+        "Beneficiary Mobile Number must be a valid 10-digit Indian mobile number.",
+      );
+    }
+
+    if (
+      data.beneficiaryEmail.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.beneficiaryEmail.trim())
+    ) {
+      addError("beneficiaryEmail", "Beneficiary Email Address is invalid.");
+    }
+  }
+
   // =========================
   // PAYER DETAILS
   // =========================
 
   if (!["customer", "another"].includes(data.payerType)) {
     addError("payerType", "Choose whether the customer or another person paid.");
+  }
+
+  if (
+    data.agreementTemplateVersion === "V12" &&
+    data.payerType !== "customer"
+  ) {
+    addError("payerType", "The payer must be the Customer in V12.");
   }
 
   if (data.payerType === "another") {

@@ -35,6 +35,16 @@ const initialData: ServiceAgreementData = {
   customerPlace: "",
   customerDate: "",
 
+  agreementTemplateVersion: "V11",
+  beneficiaryName: "",
+  beneficiaryAge: "",
+  beneficiaryDateOfBirth: "",
+  beneficiaryAddress: "",
+  beneficiaryPhone: "",
+  beneficiaryEmail: "",
+  beneficiaryRelationship: "",
+  beneficiaryAadharLastFour: "",
+
   payerType: "customer",
   payerName: "",
   payerAadhaarNumber: "",
@@ -159,6 +169,9 @@ export default function ServiceAgreementPage() {
 
   const [selectedClient, setSelectedClient] =
     useState<AgreementClient | null>(null);
+  const [selectedRecordType, setSelectedRecordType] = useState<
+    "client" | "payer" | null
+  >(null);
   const clientSelectionVersion = useRef(0);
 
   const [clientsLoadState, setClientsLoadState] =
@@ -442,10 +455,14 @@ export default function ServiceAgreementPage() {
     setPdfBlob(null);
   };
 
-  const handleSelectClient = async (clientId: string) => {
+  const handleSelectClient = async (
+    clientId: string,
+    recordType: "client" | "payer" = "client",
+  ) => {
     const selectionVersion = ++clientSelectionVersion.current;
     const nextClient = clients.find((client) => client.id === clientId) ?? null;
     setSelectedClient(nextClient);
+    setSelectedRecordType(nextClient ? recordType : null);
 
     let financials: Pick<
       AgreementClient,
@@ -498,13 +515,41 @@ export default function ServiceAgreementPage() {
     const nextData: Partial<ServiceAgreementData> = nextClient
       ? {
           ...initialData,
-          customerName: nextClient.name,
-          customerAge: nextClient.age,
-          customerDateOfBirth: nextClient.dateOfBirth,
-          fullAddressCustomer: nextClient.address,
-          customerPhone: nextClient.phone,
-          customerMail: nextClient.email,
+          agreementTemplateVersion: recordType === "payer" ? "V12" : "V11",
+          customerName:
+            recordType === "payer"
+              ? nextClient.payerSearchName
+              : nextClient.name,
+          customerAge: recordType === "payer" ? "" : nextClient.age,
+          customerDateOfBirth:
+            recordType === "payer" ? "" : nextClient.dateOfBirth,
+          fullAddressCustomer:
+            recordType === "payer" ? "" : nextClient.address,
+          customerPhone:
+            recordType === "payer"
+              ? nextClient.payerSearchPhone
+              : nextClient.phone,
+          customerMail:
+            recordType === "payer"
+              ? nextClient.payerSearchEmail
+              : nextClient.email,
           agentName: nextClient.agentName,
+          payerType: "customer",
+          // A payer search makes the linked top-level client the beneficiary.
+          beneficiaryName:
+            recordType === "payer" ? nextClient.name : "",
+          beneficiaryAge:
+            recordType === "payer" ? nextClient.age : "",
+          beneficiaryDateOfBirth:
+            recordType === "payer" ? nextClient.dateOfBirth : "",
+          beneficiaryAddress:
+            recordType === "payer" ? nextClient.address : "",
+          beneficiaryPhone:
+            recordType === "payer" ? nextClient.phone : "",
+          beneficiaryEmail:
+            recordType === "payer" ? nextClient.email : "",
+          beneficiaryRelationship:
+            recordType === "payer" ? nextClient.beneficiaryRelationship : "",
           utr: financials.utr,
           feesWithoutTax: financials.netPremium,
           tax: financials.gst,
@@ -518,7 +563,11 @@ export default function ServiceAgreementPage() {
 
     setClientLoadMessage(financialsError);
     if (financialsError) {
-      setErrorMessage(`Customer was selected, but CRM payment details could not be loaded: ${financialsError}`);
+      const selectedRecordLabel =
+        recordType === "payer" ? "Payer record" : "Customer";
+      setErrorMessage(
+        `${selectedRecordLabel} was selected, but CRM payment details could not be loaded: ${financialsError}`,
+      );
     }
   };
 
@@ -700,6 +749,7 @@ export default function ServiceAgreementPage() {
 
     if (isDownloaded) {
       setSelectedClient(null);
+      setSelectedRecordType(null);
       setData(initialData);
       setFieldErrors({});
       setPdfBlob(null);
@@ -883,9 +933,15 @@ export default function ServiceAgreementPage() {
                 errors={fieldErrors}
                 clients={clients}
                 selectedClient={selectedClient}
+                selectedRecordType={selectedRecordType}
                 clientsLoadState={clientsLoadState}
                 clientLoadMessage={clientLoadMessage}
-                onSelectClient={handleSelectClient}
+                onSelectClient={(clientId) =>
+                  void handleSelectClient(clientId, "client")
+                }
+                onSelectPayer={(clientId) =>
+                  void handleSelectClient(clientId, "payer")
+                }
               />
             </section>
 

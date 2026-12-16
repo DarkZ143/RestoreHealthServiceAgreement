@@ -34,11 +34,11 @@ export function getPayerDetails(data: ServiceAgreementData): PayerDetails {
   return {
     name: data.customerName,
     aadhaarNumber: maskAadhaar(data.customerAadharLastFour),
-    panNumber: "",
-    amount: data.totalPayable,
+    panNumber: data.payerPANNumber.trim().toUpperCase(),
+    amount: data.payerAmount || data.totalPayable,
     address: data.fullAddressCustomer,
     email: data.customerMail,
     phoneNumber: data.customerPhone,
-    relationship: "Self",
+    relationship: data.relationship.trim() || "Self",
   };
 }

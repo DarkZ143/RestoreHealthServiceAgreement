@@ -11,6 +11,16 @@ export interface AgreementClient {
   netPremium: string;
   gst: string;
   grossPremium: string;
+  payerSearchName: string;
+  payerSearchPhone: string;
+  payerSearchEmail: string;
+  beneficiaryName: string;
+  beneficiaryAge: string;
+  beneficiaryDateOfBirth: string;
+  beneficiaryAddress: string;
+  beneficiaryPhone: string;
+  beneficiaryEmail: string;
+  beneficiaryRelationship: string;
 }
 
 export type AgreementClientLoadState = "loading" | "ready" | "unavailable";

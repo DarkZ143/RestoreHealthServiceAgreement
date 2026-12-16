@@ -13,6 +13,7 @@ import {
   formatIndianAmount,
   maskAadhaar,
 } from "@/app/lib/format/indian-amount";
+import { formatBeneficiaryDescription } from "@/app/lib/format/beneficiary-description";
 import { getPayerDetails } from "@/app/lib/format/payer-details";
 import { setPayerDeclarationCheckboxes } from "@/app/lib/docx/payer-checkboxes";
 
@@ -106,6 +107,19 @@ function buildTemplateData(data: ServiceAgreementData): Record<string, string> {
 
     CustomerPhone: data.customerPhone,
     CustomerMail: data.customerMail,
+
+    BeneficiaryName: data.beneficiaryName,
+    BeneficiaryAge: data.beneficiaryAge,
+    BeneficiaryDateOfBirth: formatDate(data.beneficiaryDateOfBirth),
+    BeneficiaryAddress: data.beneficiaryAddress,
+    BeneficiaryPhone: data.beneficiaryPhone,
+    BeneficiaryEmail: data.beneficiaryEmail,
+    BeneficiaryRelationship: data.beneficiaryRelationship,
+    BeneficiaryDescription: formatBeneficiaryDescription(
+      data.beneficiaryName,
+      data.beneficiaryRelationship,
+    ),
+    BeneficiaryAadharMasked: maskAadhaar(data.beneficiaryAadharLastFour),
 
     CustomerDateOfBirth: formatDate(data.customerDateOfBirth),
 
@@ -213,10 +227,14 @@ function buildTemplateData(data: ServiceAgreementData): Record<string, string> {
 }
 
 async function generateDocx(data: ServiceAgreementData): Promise<Buffer> {
+  const templateName =
+    data.agreementTemplateVersion === "V12"
+      ? "Service-Agreement-V12.docx"
+      : "Service-Agreement-V11.docx";
   const templatePath = path.join(
     process.cwd(),
     "templates",
-    "Service-Agreement-V11.docx",
+    templateName,
   );
 
   try {
@@ -228,7 +246,9 @@ async function generateDocx(data: ServiceAgreementData): Promise<Buffer> {
   const templateBuffer = await fs.readFile(templatePath);
 
   const zip = new PizZip(templateBuffer);
-  setPayerDeclarationCheckboxes(zip, data.payerType === "customer");
+  if (data.agreementTemplateVersion === "V11") {
+    setPayerDeclarationCheckboxes(zip, data.payerType === "customer");
+  }
 
   const templateData = buildTemplateData(data);
 

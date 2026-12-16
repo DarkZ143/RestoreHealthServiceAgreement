@@ -4,7 +4,10 @@ import type { ReactNode } from "react";
 
 import type { ServiceAgreementData } from "@/app/types/service-agreement";
 import { getPayerDetails } from "@/app/lib/format/payer-details";
-import { formatIndianAmount } from "@/app/lib/format/indian-amount";
+import {
+  formatIndianAmount,
+  maskAadhaar,
+} from "@/app/lib/format/indian-amount";
 
 interface DocumentPreviewProps {
   data: ServiceAgreementData;
@@ -207,6 +210,25 @@ function getReviewSections(data: ServiceAgreementData): ReviewSection[] {
           value: data.customerDate,
           format: "date",
         },
+        ...(data.agreementTemplateVersion === "V12"
+          ? [
+              {
+                key: "beneficiaryName",
+                label: "Beneficiary Name",
+                value: data.beneficiaryName,
+              },
+              {
+                key: "beneficiaryRelationship",
+                label: "Beneficiary Relationship to Customer",
+                value: data.beneficiaryRelationship,
+              },
+              {
+                key: "beneficiaryAadharLastFour",
+                label: "Beneficiary Aadhaar Number",
+                value: maskAadhaar(data.beneficiaryAadharLastFour),
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -258,11 +280,15 @@ function getReviewSections(data: ServiceAgreementData): ReviewSection[] {
           label: "Payer Phone Number",
           value: payer.phoneNumber,
         },
-        {
-          key: "relationship",
-          label: "Relationship to Customer",
-          value: payer.relationship,
-        },
+        ...(data.agreementTemplateVersion !== "V12"
+          ? [
+              {
+                key: "relationship",
+                label: "Relationship to Customer",
+                value: payer.relationship,
+              },
+            ]
+          : []),
       ],
     },
     {

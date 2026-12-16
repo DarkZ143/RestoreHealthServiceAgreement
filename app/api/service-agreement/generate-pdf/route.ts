@@ -30,6 +30,7 @@ import {
   formatIndianAmount,
   maskAadhaar,
 } from "@/app/lib/format/indian-amount";
+import { formatBeneficiaryDescription } from "@/app/lib/format/beneficiary-description";
 import { getPayerDetails } from "@/app/lib/format/payer-details";
 import { setPayerDeclarationCheckboxes } from "@/app/lib/docx/payer-checkboxes";
 
@@ -251,6 +252,27 @@ function buildTemplateData(
 
     CustomerMail: data.customerMail,
 
+    BeneficiaryName: data.beneficiaryName,
+
+    BeneficiaryAge: data.beneficiaryAge,
+
+    BeneficiaryDateOfBirth: formatDate(data.beneficiaryDateOfBirth),
+
+    BeneficiaryAddress: data.beneficiaryAddress,
+
+    BeneficiaryPhone: data.beneficiaryPhone,
+
+    BeneficiaryEmail: data.beneficiaryEmail,
+
+    BeneficiaryRelationship: data.beneficiaryRelationship,
+
+    BeneficiaryDescription: formatBeneficiaryDescription(
+      data.beneficiaryName,
+      data.beneficiaryRelationship,
+    ),
+
+    BeneficiaryAadharMasked: maskAadhaar(data.beneficiaryAadharLastFour),
+
 
 
     CustomerDateOfBirth: formatDate(data.customerDateOfBirth),
@@ -451,13 +473,21 @@ async function generateDocx(
 
 ): Promise<void> {
 
+  const templateName =
+
+    data.agreementTemplateVersion === "V12"
+
+      ? "Service-Agreement-V12.docx"
+
+      : "Service-Agreement-V11.docx";
+
   const templatePath = path.join(
 
     process.cwd(),
 
     "templates",
 
-    "Service-Agreement-V11.docx",
+    templateName,
 
   );
 
@@ -527,7 +557,9 @@ async function generateDocx(
 
   const zip = new PizZip(templateBuffer);
 
-  setPayerDeclarationCheckboxes(zip, data.payerType === "customer");
+  if (data.agreementTemplateVersion === "V11") {
+    setPayerDeclarationCheckboxes(zip, data.payerType === "customer");
+  }
 
 
 

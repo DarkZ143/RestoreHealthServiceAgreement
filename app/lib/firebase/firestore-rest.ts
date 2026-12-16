@@ -51,6 +51,10 @@ interface FirestoreConfig {
     email: string;
     role: string;
     agentName: string;
+    payerName: string;
+    payerEmail: string;
+    payerPhone: string;
+    beneficiaryRelationship: string;
     agreementCreated: string;
     utr: string;
     netPremium: string;
@@ -74,15 +78,33 @@ function getConfig(): FirestoreConfig {
     );
   }
 
+  const nameField =
+    process.env.FIRESTORE_CLIENT_NAME_FIELD?.trim() || "customerName";
+  const dateOfBirthField =
+    process.env.FIRESTORE_CLIENT_DOB_FIELD?.trim() || "dateOfBirth";
+  const addressField =
+    process.env.FIRESTORE_CLIENT_ADDRESS_FIELD?.trim() || "address";
+  const phoneField =
+    process.env.FIRESTORE_CLIENT_PHONE_FIELD?.trim() || "phoneNumber";
+  const emailField = process.env.FIRESTORE_CLIENT_EMAIL_FIELD?.trim() || "email";
+
   const fields = {
-    name: process.env.FIRESTORE_CLIENT_NAME_FIELD?.trim() || "customerName",
-    dateOfBirth:
-      process.env.FIRESTORE_CLIENT_DOB_FIELD?.trim() || "dateOfBirth",
-    address: process.env.FIRESTORE_CLIENT_ADDRESS_FIELD?.trim() || "address",
-    phone: process.env.FIRESTORE_CLIENT_PHONE_FIELD?.trim() || "phoneNumber",
-    email: process.env.FIRESTORE_CLIENT_EMAIL_FIELD?.trim() || "email",
+    name: nameField,
+    dateOfBirth: dateOfBirthField,
+    address: addressField,
+    phone: phoneField,
+    email: emailField,
     role: process.env.FIRESTORE_CLIENT_ROLE_FIELD?.trim() || "role",
     agentName: process.env.FIRESTORE_CLIENT_AGENT_NAME_FIELD?.trim() || "agentName",
+    payerName:
+      process.env.FIRESTORE_CLIENT_PAYER_NAME_FIELD?.trim() || "payor.name",
+    payerEmail:
+      process.env.FIRESTORE_CLIENT_PAYER_EMAIL_FIELD?.trim() || "payor.email",
+    payerPhone:
+      process.env.FIRESTORE_CLIENT_PAYER_PHONE_FIELD?.trim() || "payor.phoneNumber",
+    beneficiaryRelationship:
+      process.env.FIRESTORE_CLIENT_POLICY_ISSUED_FOR_FIELD?.trim() ||
+      "policyIssuedFor",
     agreementCreated:
       process.env.FIRESTORE_CLIENT_AGREEMENT_CREATED_FIELD?.trim() ||
       "serviceAgreementCreated",
@@ -280,23 +302,45 @@ function toAgreementClient(
   const id = document.name.split("/").at(-1) ?? "";
   const name = asString(readField(fields, config.fields.name)).trim();
   const dateOfBirth = isoDate(readField(fields, config.fields.dateOfBirth));
+  const age =
+    dateOfBirth && isValidIsoDate(dateOfBirth)
+      ? String(calculateAge(dateOfBirth, getTodayDateString()))
+      : "";
+  const address = asString(readField(fields, config.fields.address));
+  const phone = asString(readField(fields, config.fields.phone))
+    .replace(/\D/g, "")
+    .slice(-10);
+  const email = asString(readField(fields, config.fields.email)).trim();
 
   if (!id || !name) return null;
 
   return {
     id,
     name,
-    age:
-      dateOfBirth && isValidIsoDate(dateOfBirth)
-        ? String(calculateAge(dateOfBirth, getTodayDateString()))
-        : "",
+    age,
     dateOfBirth,
-    address: asString(readField(fields, config.fields.address)),
-    phone: asString(readField(fields, config.fields.phone))
+    address,
+    phone,
+    email,
+    agentName: asString(readField(fields, config.fields.agentName)).trim(),
+    payerSearchName: asString(readField(fields, config.fields.payerName)).trim(),
+    payerSearchEmail: asString(readField(fields, config.fields.payerEmail)).trim(),
+    payerSearchPhone: (
+      asString(readField(fields, config.fields.payerPhone)).trim() ||
+      asString(readField(fields, "payor.phone")).trim()
+    )
       .replace(/\D/g, "")
       .slice(-10),
-    email: asString(readField(fields, config.fields.email)).trim(),
-    agentName: asString(readField(fields, config.fields.agentName)).trim(),
+    // For V12, the top-level client is the beneficiary. The nominee is separate.
+    beneficiaryName: name,
+    beneficiaryDateOfBirth: dateOfBirth,
+    beneficiaryAge: age,
+    beneficiaryAddress: address,
+    beneficiaryPhone: phone,
+    beneficiaryEmail: email,
+    beneficiaryRelationship: asString(
+      readField(fields, config.fields.beneficiaryRelationship),
+    ).trim(),
     utr: "",
     netPremium: "",
     gst: "",
@@ -341,6 +385,11 @@ export async function listClients(): Promise<AgreementClient[]> {
     config.fields.email,
     config.fields.role,
     config.fields.agentName,
+    config.fields.payerName,
+    config.fields.payerEmail,
+    config.fields.payerPhone,
+    "payor.phone",
+    config.fields.beneficiaryRelationship,
   ];
   const uniqueFields = [...new Set(selectedFields)];
   const documents: FirestoreDocument[] = [];
