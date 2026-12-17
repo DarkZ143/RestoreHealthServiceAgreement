@@ -13,7 +13,7 @@ import {
   formatIndianAmount,
   maskAadhaar,
 } from "@/app/lib/format/indian-amount";
-import { formatBeneficiaryDescription } from "@/app/lib/format/beneficiary-description";
+import { getBeneficiaryDetails } from "@/app/lib/format/beneficiary-details";
 import { getPayerDetails } from "@/app/lib/format/payer-details";
 import { setPayerDeclarationCheckboxes } from "@/app/lib/docx/payer-checkboxes";
 
@@ -91,6 +91,7 @@ function payerIsCustomer(data: ServiceAgreementData): boolean {
 function buildTemplateData(data: ServiceAgreementData): Record<string, string> {
   const payerSelf = payerIsCustomer(data);
   const payer = getPayerDetails(data);
+  const beneficiary = getBeneficiaryDetails(data);
 
   return {
     AgreementNumber: data.agreementNumber,
@@ -108,18 +109,19 @@ function buildTemplateData(data: ServiceAgreementData): Record<string, string> {
     CustomerPhone: data.customerPhone,
     CustomerMail: data.customerMail,
 
-    BeneficiaryName: data.beneficiaryName,
-    BeneficiaryAge: data.beneficiaryAge,
-    BeneficiaryDateOfBirth: formatDate(data.beneficiaryDateOfBirth),
-    BeneficiaryAddress: data.beneficiaryAddress,
-    BeneficiaryPhone: data.beneficiaryPhone,
-    BeneficiaryEmail: data.beneficiaryEmail,
-    BeneficiaryRelationship: data.beneficiaryRelationship,
-    BeneficiaryDescription: formatBeneficiaryDescription(
-      data.beneficiaryName,
-      data.beneficiaryRelationship,
-    ),
-    BeneficiaryAadharMasked: maskAadhaar(data.beneficiaryAadharLastFour),
+    BeneficiaryName: beneficiary.name,
+    BeneficiaryAge: beneficiary.age,
+    BeneficiaryDateOfBirth: formatDate(beneficiary.dateOfBirth),
+    BeneficiaryAddress: beneficiary.address,
+    BeneficiaryPhone: beneficiary.phone,
+    BeneficiaryEmail: beneficiary.email,
+    BeneficiaryRelationship: beneficiary.relationship,
+    BeneficiaryAadharMasked: maskAadhaar(beneficiary.aadharLastFour),
+    PayerRole: payerSelf ? "Customer" : payer.relationship,
+    PayerIfNotCustomer:
+      data.payerType === "another"
+        ? `${payer.name}${payer.relationship ? ` (${payer.relationship})` : ""}`
+        : "Not applicable, the Customer is the payer",
 
     CustomerDateOfBirth: formatDate(data.customerDateOfBirth),
 

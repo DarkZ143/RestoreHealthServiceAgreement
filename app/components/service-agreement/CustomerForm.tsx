@@ -54,10 +54,20 @@ export default function CustomerForm({
       .includes(normalizedPayerSearch),
   );
   const payerIsCustomer = data.payerType === "customer";
+  const beneficiaryIsCustomer =
+    data.agreementTemplateVersion === "V12" && data.payerType === "another";
   const payer = getPayerDetails(data);
   const payerTypeOptions =
     data.agreementTemplateVersion === "V12"
-      ? [{ value: "customer", label: "Payer is the Customer" }]
+      ? [
+          { value: "customer", label: "Payer is the Customer" },
+          {
+            value: "another",
+            label: data.relationship.trim()
+              ? `Payer is the ${data.relationship.trim()}`
+              : "Payer is the [Relationship]",
+          },
+        ]
       : [
           { value: "customer", label: "Customer is the payer" },
           { value: "another", label: "Another person is the payer" },
@@ -175,7 +185,9 @@ export default function CustomerForm({
               : selectedClient
                 ? clientLoadMessage ||
                   (selectedRecordType === "payer"
-                    ? "The payer is the Customer and the linked client is the Beneficiary. Payer age, date of birth, address, Aadhaar, and PAN are not copied from the linked client. Enter or verify them from the payer's own details."
+                    ? data.payerType === "customer"
+                      ? "The selected payer is the Customer. The linked client is the Beneficiary. Payer age, date of birth, and address are not copied from the linked client, so enter or verify them."
+                      : "The linked client is the Customer and Beneficiary. The selected payor is separate. Verify the payer name, relationship, Aadhaar, PAN, and contact details."
                     : "Customer details, UTR, and premium amounts are filled from Firestore where available. You can edit any field.")
                 : clients.length === 0
                   ? "No clients were found."
@@ -398,91 +410,107 @@ export default function CustomerForm({
                 Beneficiary details
               </h3>
               <p className="mt-1 text-xs leading-5 text-slate-600">
-                The payer is the Customer in V12. These details identify the person receiving the service.
+                {beneficiaryIsCustomer
+                  ? "The linked client is the Customer and Beneficiary. The Customer fields above hold the beneficiary details."
+                  : "The payer is the Customer in V12. These details identify the person receiving the service."}
               </p>
             </div>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <FormField
-                field="beneficiaryName"
-                label="Beneficiary Name"
-                value={data.beneficiaryName}
-                error={errors.beneficiaryName}
-                onChange={onChange}
-                placeholder="Enter beneficiary name"
-              />
+              {!beneficiaryIsCustomer ? (
+                <FormField
+                  field="beneficiaryName"
+                  label="Beneficiary Name"
+                  value={data.beneficiaryName}
+                  error={errors.beneficiaryName}
+                  onChange={onChange}
+                  placeholder="Enter beneficiary name"
+                />
+              ) : null}
               <FormField
                 field="beneficiaryRelationship"
-                label="Beneficiary Relationship to Customer"
+                label={
+                  beneficiaryIsCustomer
+                    ? "Beneficiary Relationship to Payer"
+                    : "Beneficiary Relationship to Customer"
+                }
                 value={data.beneficiaryRelationship}
                 error={errors.beneficiaryRelationship}
                 onChange={onChange}
                 placeholder="For example, Daughter"
-                hint="This is the beneficiary’s relationship to the payer/customer."
+                hint={
+                  beneficiaryIsCustomer
+                    ? "This is the Customer/Beneficiary’s relationship to the separate payer."
+                    : "This is the beneficiary’s relationship to the payer/customer."
+                }
               />
-              <FormField
-                field="beneficiaryAadharLastFour"
-                label="Beneficiary Aadhaar Last 4 Digits"
-                value={data.beneficiaryAadharLastFour}
-                error={errors.beneficiaryAadharLastFour}
-                onChange={onChange}
-                inputMode="numeric"
-                maxLength={4}
-                digitsOnly
-                placeholder="1234"
-                hint="Enter only the last four digits. The agreement will mask the earlier digits."
-              />
-              <FormField
-                field="beneficiaryAge"
-                label="Beneficiary Age"
-                value={data.beneficiaryAge}
-                error={errors.beneficiaryAge}
-                onChange={onChange}
-                type="number"
-                min="0"
-                max="150"
-                step="1"
-                placeholder="Enter beneficiary age"
-              />
-              <FormField
-                field="beneficiaryDateOfBirth"
-                label="Beneficiary Date of Birth"
-                value={data.beneficiaryDateOfBirth}
-                error={errors.beneficiaryDateOfBirth}
-                onChange={onChange}
-                type="date"
-              />
-              <FormField
-                field="beneficiaryPhone"
-                label="Beneficiary Mobile Number"
-                value={data.beneficiaryPhone}
-                error={errors.beneficiaryPhone}
-                onChange={onChange}
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                digitsOnly
-                placeholder="Enter 10-digit mobile number"
-              />
-              <FormField
-                field="beneficiaryEmail"
-                label="Beneficiary Email Address"
-                value={data.beneficiaryEmail}
-                error={errors.beneficiaryEmail}
-                onChange={onChange}
-                type="email"
-                placeholder="beneficiary@example.com"
-              />
-              <FormField
-                field="beneficiaryAddress"
-                label="Beneficiary Address"
-                value={data.beneficiaryAddress}
-                error={errors.beneficiaryAddress}
-                onChange={onChange}
-                control="textarea"
-                rows={3}
-                placeholder="Enter beneficiary address"
-                wrapperClassName="md:col-span-2"
-              />
+              {!beneficiaryIsCustomer ? (
+                <>
+                  <FormField
+                    field="beneficiaryAadharLastFour"
+                    label="Beneficiary Aadhaar Last 4 Digits"
+                    value={data.beneficiaryAadharLastFour}
+                    error={errors.beneficiaryAadharLastFour}
+                    onChange={onChange}
+                    inputMode="numeric"
+                    maxLength={4}
+                    digitsOnly
+                    placeholder="1234"
+                    hint="Enter only the last four digits. The agreement will mask the earlier digits."
+                  />
+                  <FormField
+                    field="beneficiaryAge"
+                    label="Beneficiary Age"
+                    value={data.beneficiaryAge}
+                    error={errors.beneficiaryAge}
+                    onChange={onChange}
+                    type="number"
+                    min="0"
+                    max="150"
+                    step="1"
+                    placeholder="Enter beneficiary age"
+                  />
+                  <FormField
+                    field="beneficiaryDateOfBirth"
+                    label="Beneficiary Date of Birth"
+                    value={data.beneficiaryDateOfBirth}
+                    error={errors.beneficiaryDateOfBirth}
+                    onChange={onChange}
+                    type="date"
+                  />
+                  <FormField
+                    field="beneficiaryPhone"
+                    label="Beneficiary Mobile Number"
+                    value={data.beneficiaryPhone}
+                    error={errors.beneficiaryPhone}
+                    onChange={onChange}
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    digitsOnly
+                    placeholder="Enter 10-digit mobile number"
+                  />
+                  <FormField
+                    field="beneficiaryEmail"
+                    label="Beneficiary Email Address"
+                    value={data.beneficiaryEmail}
+                    error={errors.beneficiaryEmail}
+                    onChange={onChange}
+                    type="email"
+                    placeholder="beneficiary@example.com"
+                  />
+                  <FormField
+                    field="beneficiaryAddress"
+                    label="Beneficiary Address"
+                    value={data.beneficiaryAddress}
+                    error={errors.beneficiaryAddress}
+                    onChange={onChange}
+                    control="textarea"
+                    rows={3}
+                    placeholder="Enter beneficiary address"
+                    wrapperClassName="md:col-span-2"
+                  />
+                </>
+              ) : null}
             </div>
           </section>
         ) : null}
@@ -492,7 +520,9 @@ export default function CustomerForm({
             <h3 className="text-sm font-bold text-slate-900">Payer details</h3>
             <p className="mt-1 text-xs leading-5 text-slate-600">
               {data.agreementTemplateVersion === "V12"
-                ? "The selected payer is the Customer. The service recipient is listed separately as the beneficiary."
+                ? payerIsCustomer
+                  ? "The selected payer is the Customer. The linked client is listed separately as the beneficiary."
+                  : "The linked client is the Customer and Beneficiary. The selected payer is a separate person."
                 : "Choose who paid. Customer details are used automatically when the customer is the payer."}
             </p>
           </div>
@@ -632,14 +662,24 @@ export default function CustomerForm({
               placeholder="Enter 10-digit mobile number"
             />
 
-            {data.agreementTemplateVersion !== "V12" ? (
+            {data.agreementTemplateVersion !== "V12" ||
+            data.payerType === "another" ? (
               <FormField
                 field="relationship"
-                label="Relationship to Customer"
+                label={
+                  data.agreementTemplateVersion === "V12"
+                    ? "Payer Relationship to Customer"
+                    : "Relationship to Customer"
+                }
                 value={data.relationship || payer.relationship}
                 error={errors.relationship}
                 onChange={onChange}
                 placeholder="e.g. Father, Mother, Spouse"
+                hint={
+                  data.agreementTemplateVersion === "V12"
+                    ? "Verify the payer’s relationship to the Customer. It also labels the second payer option."
+                    : undefined
+                }
                 wrapperClassName="md:col-span-2"
               />
             ) : null}

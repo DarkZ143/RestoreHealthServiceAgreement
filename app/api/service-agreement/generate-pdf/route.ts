@@ -30,7 +30,7 @@ import {
   formatIndianAmount,
   maskAadhaar,
 } from "@/app/lib/format/indian-amount";
-import { formatBeneficiaryDescription } from "@/app/lib/format/beneficiary-description";
+import { getBeneficiaryDetails } from "@/app/lib/format/beneficiary-details";
 import { getPayerDetails } from "@/app/lib/format/payer-details";
 import { setPayerDeclarationCheckboxes } from "@/app/lib/docx/payer-checkboxes";
 
@@ -222,6 +222,8 @@ function buildTemplateData(
 
   const payer = getPayerDetails(data);
 
+  const beneficiary = getBeneficiaryDetails(data);
+
 
 
   return {
@@ -252,26 +254,28 @@ function buildTemplateData(
 
     CustomerMail: data.customerMail,
 
-    BeneficiaryName: data.beneficiaryName,
+    BeneficiaryName: beneficiary.name,
 
-    BeneficiaryAge: data.beneficiaryAge,
+    BeneficiaryAge: beneficiary.age,
 
-    BeneficiaryDateOfBirth: formatDate(data.beneficiaryDateOfBirth),
+    BeneficiaryDateOfBirth: formatDate(beneficiary.dateOfBirth),
 
-    BeneficiaryAddress: data.beneficiaryAddress,
+    BeneficiaryAddress: beneficiary.address,
 
-    BeneficiaryPhone: data.beneficiaryPhone,
+    BeneficiaryPhone: beneficiary.phone,
 
-    BeneficiaryEmail: data.beneficiaryEmail,
+    BeneficiaryEmail: beneficiary.email,
 
-    BeneficiaryRelationship: data.beneficiaryRelationship,
+    BeneficiaryRelationship: beneficiary.relationship,
 
-    BeneficiaryDescription: formatBeneficiaryDescription(
-      data.beneficiaryName,
-      data.beneficiaryRelationship,
-    ),
+    BeneficiaryAadharMasked: maskAadhaar(beneficiary.aadharLastFour),
 
-    BeneficiaryAadharMasked: maskAadhaar(data.beneficiaryAadharLastFour),
+    PayerRole: payerSelf ? "Customer" : payer.relationship,
+
+    PayerIfNotCustomer:
+      data.payerType === "another"
+        ? `${payer.name}${payer.relationship ? ` (${payer.relationship})` : ""}`
+        : "Not applicable, the Customer is the payer",
 
 
 

@@ -311,6 +311,18 @@ function toAgreementClient(
     .replace(/\D/g, "")
     .slice(-10);
   const email = asString(readField(fields, config.fields.email)).trim();
+  const payerSearchName = asString(
+    readField(fields, config.fields.payerName),
+  ).trim();
+  const nomineeName = asString(readField(fields, "nominee.name")).trim();
+  const nomineeRelationship = asString(
+    readField(fields, "nominee.relation"),
+  ).trim();
+  const payerRelationship =
+    nomineeName &&
+    nomineeName.toLocaleLowerCase() === payerSearchName.toLocaleLowerCase()
+      ? nomineeRelationship
+      : "";
 
   if (!id || !name) return null;
 
@@ -323,7 +335,7 @@ function toAgreementClient(
     phone,
     email,
     agentName: asString(readField(fields, config.fields.agentName)).trim(),
-    payerSearchName: asString(readField(fields, config.fields.payerName)).trim(),
+    payerSearchName,
     payerSearchEmail: asString(readField(fields, config.fields.payerEmail)).trim(),
     payerSearchPhone: (
       asString(readField(fields, config.fields.payerPhone)).trim() ||
@@ -331,7 +343,8 @@ function toAgreementClient(
     )
       .replace(/\D/g, "")
       .slice(-10),
-    // For V12, the top-level client is the beneficiary. The nominee is separate.
+    payerRelationship,
+    // The nominee is used for payer relation only when the nominee is the payer.
     beneficiaryName: name,
     beneficiaryDateOfBirth: dateOfBirth,
     beneficiaryAge: age,
@@ -390,6 +403,8 @@ export async function listClients(): Promise<AgreementClient[]> {
     config.fields.payerPhone,
     "payor.phone",
     config.fields.beneficiaryRelationship,
+    "nominee.name",
+    "nominee.relation",
   ];
   const uniqueFields = [...new Set(selectedFields)];
   const documents: FirestoreDocument[] = [];

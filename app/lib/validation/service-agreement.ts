@@ -258,13 +258,6 @@ export function validateServiceAgreement(
     addError("payerType", "Choose whether the customer or another person paid.");
   }
 
-  if (
-    data.agreementTemplateVersion === "V12" &&
-    data.payerType !== "customer"
-  ) {
-    addError("payerType", "The payer must be the Customer in V12.");
-  }
-
   if (data.payerType === "another") {
     if (!data.payerName.trim()) {
       addError("payerName", "Payer Name is required.");

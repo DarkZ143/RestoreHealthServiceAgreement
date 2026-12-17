@@ -83,6 +83,10 @@ export async function addCustomerSignature(zip: PizZip): Promise<void> {
     throw new Error("The physical signature line was not found in the DOCX template.");
   }
 
+  if (/<(?:a:blip|v:imagedata)\b/i.test(signatureParagraph[0])) {
+    return;
+  }
+
   const relationshipsXml = relationshipsFile.asText();
   const relationshipId = nextRelationshipId(relationshipsXml);
   const drawingId = nextDrawingId(documentXml);

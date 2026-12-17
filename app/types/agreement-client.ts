@@ -14,6 +14,7 @@ export interface AgreementClient {
   payerSearchName: string;
   payerSearchPhone: string;
   payerSearchEmail: string;
+  payerRelationship: string;
   beneficiaryName: string;
   beneficiaryAge: string;
   beneficiaryDateOfBirth: string;

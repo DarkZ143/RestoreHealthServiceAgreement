@@ -118,6 +118,52 @@ function calculateTotal(feesWithoutTax: string, tax: string): string {
   return (fees + taxAmount).toFixed(2);
 }
 
+function buildV12PayerModeUpdates(
+  data: ServiceAgreementData,
+  client: AgreementClient,
+  payerType: "customer" | "another",
+): Partial<ServiceAgreementData> {
+  if (payerType === "another") {
+    return {
+      customerName: data.beneficiaryName || client.name,
+      customerAge: data.beneficiaryAge || client.age,
+      customerDateOfBirth:
+        data.beneficiaryDateOfBirth || client.dateOfBirth,
+      customerAadharLastFour: data.beneficiaryAadharLastFour,
+      fullAddressCustomer: data.beneficiaryAddress || client.address,
+      customerPhone: data.beneficiaryPhone || client.phone,
+      customerMail: data.beneficiaryEmail || client.email,
+      payerName: data.customerName || client.payerSearchName,
+      payerAadhaarNumber: data.payerAadhaarNumber,
+      payerPANNumber: data.payerPANNumber,
+      payerAmount: data.payerAmount || data.totalPayable,
+      payerAddress: data.fullAddressCustomer,
+      payerEmail: data.customerMail || client.payerSearchEmail,
+      payerPhoneNumber: data.customerPhone || client.payerSearchPhone,
+      relationship: data.relationship || client.payerRelationship,
+    };
+  }
+
+  const payerAadhaarDigits = data.payerAadhaarNumber.replace(/\D/g, "");
+
+  return {
+    beneficiaryName: data.customerName || client.name,
+    beneficiaryAge: data.customerAge || client.age,
+    beneficiaryDateOfBirth: data.customerDateOfBirth || client.dateOfBirth,
+    beneficiaryAadharLastFour: data.customerAadharLastFour,
+    beneficiaryAddress: data.fullAddressCustomer || client.address,
+    beneficiaryPhone: data.customerPhone || client.phone,
+    beneficiaryEmail: data.customerMail || client.email,
+    customerName: data.payerName || client.payerSearchName,
+    customerAge: "",
+    customerDateOfBirth: "",
+    customerAadharLastFour: payerAadhaarDigits.slice(-4),
+    fullAddressCustomer: data.payerAddress,
+    customerPhone: data.payerPhoneNumber || client.payerSearchPhone,
+    customerMail: data.payerEmail || client.payerSearchEmail,
+  };
+}
+
 function SectionHeading({
   number,
   title,
@@ -303,21 +349,59 @@ export default function ServiceAgreementPage() {
       | Partial<ServiceAgreementData>,
     value?: string,
   ) => {
-    const changedFields =
-      typeof fieldOrUpdatedData === "string"
-        ? [fieldOrUpdatedData]
-        : (Object.keys(fieldOrUpdatedData) as (keyof ServiceAgreementData)[]);
-
-    const mergedData =
+    const v12PayerModeSwitch =
+      fieldOrUpdatedData === "payerType" &&
+      data.agreementTemplateVersion === "V12" &&
+      selectedRecordType === "payer" &&
+      selectedClient !== null &&
+      (value === "customer" || value === "another");
+    const roleUpdates = v12PayerModeSwitch
+      ? buildV12PayerModeUpdates(
+          data,
+          selectedClient,
+          value as "customer" | "another",
+        )
+      : {};
+    const requestedUpdates: Partial<ServiceAgreementData> =
       typeof fieldOrUpdatedData === "string"
         ? {
-            ...data,
             [fieldOrUpdatedData]: value ?? "",
+            ...roleUpdates,
           }
-        : {
-            ...data,
-            ...fieldOrUpdatedData,
-          };
+        : fieldOrUpdatedData;
+    const requestedFields = Object.keys(
+      requestedUpdates,
+    ) as (keyof ServiceAgreementData)[];
+    const dataBeforeMirroring = { ...data, ...requestedUpdates };
+    const mirroredUpdates: Partial<ServiceAgreementData> = {};
+    const customerBeneficiaryPairs = [
+      ["customerName", "beneficiaryName"],
+      ["customerAge", "beneficiaryAge"],
+      ["customerDateOfBirth", "beneficiaryDateOfBirth"],
+      ["customerAadharLastFour", "beneficiaryAadharLastFour"],
+      ["fullAddressCustomer", "beneficiaryAddress"],
+      ["customerPhone", "beneficiaryPhone"],
+      ["customerMail", "beneficiaryEmail"],
+    ] as const;
+
+    if (
+      dataBeforeMirroring.agreementTemplateVersion === "V12" &&
+      dataBeforeMirroring.payerType === "another"
+    ) {
+      for (const [customerField, beneficiaryField] of customerBeneficiaryPairs) {
+        if (requestedFields.includes(customerField)) {
+          Object.assign(mirroredUpdates, {
+            [beneficiaryField]: dataBeforeMirroring[customerField],
+          });
+        }
+      }
+    }
+
+    const updates = { ...requestedUpdates, ...mirroredUpdates };
+    const changedFields = Object.keys(
+      updates,
+    ) as (keyof ServiceAgreementData)[];
+    const mergedData = { ...data, ...updates };
     const issueDateChanged = changedFields.includes("issueDate");
     const shouldRefreshValidityDate =
       issueDateChanged &&
@@ -358,7 +442,18 @@ export default function ServiceAgreementPage() {
       fieldsToClear.push("payee");
     }
 
-    if (changedFields.includes("payerType")) {
+    if (v12PayerModeSwitch) {
+      fieldsToClear.push(
+        "payerName",
+        "payerAadhaarNumber",
+        "payerPANNumber",
+        "payerAmount",
+        "payerAddress",
+        "payerEmail",
+        "payerPhoneNumber",
+        "relationship",
+      );
+    } else if (changedFields.includes("payerType")) {
       fieldsToClear.push(
         "payerName",
         "payerAadhaarNumber",
@@ -535,6 +630,22 @@ export default function ServiceAgreementPage() {
               : nextClient.email,
           agentName: nextClient.agentName,
           payerType: "customer",
+          payerName:
+            recordType === "payer" ? nextClient.payerSearchName : "",
+          payerAadhaarNumber: "",
+          payerPANNumber: "",
+          payerAmount:
+            recordType === "payer"
+              ? financials.grossPremium ||
+                calculateTotal(financials.netPremium, financials.gst)
+              : "",
+          payerAddress: "",
+          payerEmail:
+            recordType === "payer" ? nextClient.payerSearchEmail : "",
+          payerPhoneNumber:
+            recordType === "payer" ? nextClient.payerSearchPhone : "",
+          relationship:
+            recordType === "payer" ? nextClient.payerRelationship : "",
           // A payer search makes the linked top-level client the beneficiary.
           beneficiaryName:
             recordType === "payer" ? nextClient.name : "",
